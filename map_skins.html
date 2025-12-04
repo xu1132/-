@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地图皮肤选择 - 大球吃小球</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .grid-pattern {
+                background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                                linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+                background-size: 20px 20px;
+            }
+            .skin-preview {
+                transition: all 0.3s ease;
+                cursor: pointer;
+            }
+            .skin-preview:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            }
+            .skin-preview.selected {
+                border: 3px solid #4F46E5;
+                transform: scale(1.05);
+            }
+            .skin-preview .border {
+                transition: all 0.3s ease;
+            }
+            .skin-preview .background {
+                transition: all 0.3s ease;
+            }
+            .skin-preview .grid {
+                transition: all 0.3s ease;
+            }
+        }
+        
+        /* 自定义样式 */
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        body > main {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            max-height: calc(100vh - 120px); /* 减去导航栏和页脚的高度 */
+        }
+    </style>
+    <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/start-screen.css">
+    <link rel="stylesheet" href="./css/premium-styles.css">
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-gray-900 text-white p-4 flex justify-between items-center">
+        <div class="flex items-center">
+            <i class="fa fa-paint-brush text-purple-400 mr-2"></i>
+            <h1 class="text-xl font-bold">地图皮肤选择</h1>
+        </div>
+        <div class="flex items-center">
+            <!-- 金币显示 -->
+            <div class="gold-display flex items-center text-yellow-400 font-bold text-xl mr-4">
+                <i class="fa fa-coins mr-2"></i>
+                <span>💰</span>
+                <span id="coinDisplay" class="ml-2">0</span>
+            </div>
+            <!-- 返回按钮 -->
+            <button id="backButton" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition duration-300 flex items-center">
+                <i class="fa fa-arrow-left mr-2"></i> 返回主页
+            </button>
+        </div>
+    </nav>
+    
+    <!-- 主要内容 -->
+    <main class="flex-grow p-4 md:p-8 overflow-y-auto">
+        <!-- 皮肤预览区域 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8" id="skinsContainer">
+            <!-- 皮肤预览将通过JavaScript动态生成 -->
+        </div>
+        
+        <!-- 预览区域 -->
+        <div class="mt-12 bg-gray-800 rounded-xl p-6 shadow-lg">
+            <h2 class="text-2xl font-bold text-white mb-4">皮肤预览</h2>
+            <div class="relative w-full h-64 md:h-80 rounded-lg overflow-hidden" id="previewContainer">
+                <canvas id="previewCanvas" class="w-full h-full"></canvas>
+                <div class="absolute bottom-4 left-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded-full" id="previewSkinName">
+                    默认皮肤
+                </div>
+            </div>
+        </div>
+        
+        <!-- 确认按钮 -->
+        <div class="mt-8 text-center">
+            <button id="confirmButton" class="premium-button pulse">
+                <i class="fa fa-check-circle mr-2"></i> 确认选择
+            </button>
+        </div>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="bg-gray-900 text-white p-4 text-center">
+        <p>大球吃小球 - 地图皮肤选择</p>
+    </footer>
+    
+    <!-- 配置脚本 -->
+    <script src="js/mapConfig.js"></script>
+    <script src="js/skinManager.js"></script>
+    <script src="js/achievementSystem.js"></script>
+<script>
+/* ======================================
+   自定义 Confirm 弹窗（完全替代 window.confirm）
+   ====================================== */
+  function showAlertDialog(message, title = "提示") {
+    return new Promise((resolve) => {
+
+        const overlay = document.createElement('div');
+        overlay.style.position = 'fixed';
+        overlay.style.left = 0;
+        overlay.style.top = 0;
+        overlay.style.right = 0;
+        overlay.style.bottom = 0;
+        overlay.style.background = 'rgba(0,0,0,0.6)';
+        overlay.style.zIndex = 10000;
+        overlay.style.display = 'flex';
+        overlay.style.alignItems = 'center';
+        overlay.style.justifyContent = 'center';
+
+        const box = document.createElement('div');
+        box.style.background = '#1f2937';
+        box.style.color = '#fff';
+        box.style.padding = '20px';
+        box.style.borderRadius = '10px';
+        box.style.width = '90%';
+        box.style.maxWidth = '420px';
+        box.style.boxShadow = '0 10px 30px rgba(0,0,0,0.5)';
+        box.innerHTML = `
+            <div style="font-weight:700;margin-bottom:10px;font-size:18px;">${title}</div>
+            <div style="margin-bottom:20px;line-height:1.5;font-size:16px;">${message}</div>
+            <div style="text-align:right;">
+                <button id="alertOk" style="background:#4F46E5;padding:8px 14px;border-radius:8px;border:none;color:#fff;font-size:15px;">确定</button>
+            </div>
+        `;
+
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+
+        overlay.querySelector('#alertOk').onclick = () => {
+            document.body.removeChild(overlay);
+            resolve(true);
+        };
+    });
+}
+
+function showConfirmDialog(title, message) {
+    return new Promise((resolve) => {
+        // 优先尝试原生 confirm：如果被支持且未替换
+        try {
+            const fstr = window.confirm && window.confirm.toString ? window.confirm.toString() : '';
+            if (typeof window.confirm === 'function' && /\[native code\]/.test(fstr)) {
+                resolve(window.confirm(message));
+                return;
+            }
+        } catch (e) {}
+
+        // 自定义 DOM 弹窗
+        const overlay = document.createElement('div');
+        overlay.style.position = 'fixed';
+        overlay.style.left = 0;
+        overlay.style.top = 0;
+        overlay.style.right = 0;
+        overlay.style.bottom = 0;
+        overlay.style.background = 'rgba(0,0,0,0.6)';
+        overlay.style.zIndex = 9999;
+        overlay.style.display = 'flex';
+        overlay.style.alignItems = 'center';
+        overlay.style.justifyContent = 'center';
+
+        const box = document.createElement('div');
+        box.style.background = '#1f2937';
+        box.style.color = '#fff';
+        box.style.padding = '20px';
+        box.style.borderRadius = '10px';
+        box.style.width = '90%';
+        box.style.maxWidth = '420px';
+        box.style.boxShadow = '0 10px 30px rgba(0,0,0,0.5)';
+        box.innerHTML = `
+            <div style="font-weight:700;margin-bottom:10px;font-size:18px;">${title}</div>
+            <div style="margin-bottom:20px;line-height:1.5;font-size:16px;">${message}</div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button id="confirmCancel" style="background:#4B5563;padding:8px 14px;border-radius:8px;border:none;color:#fff;font-size:15px;">取消</button>
+                <button id="confirmOk" style="background:#4F46E5;padding:8px 14px;border-radius:8px;border:none;color:#fff;font-size:15px;">确定</button>
+            </div>
+        `;
+
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+
+        overlay.querySelector('#confirmCancel').onclick = () => {
+            document.body.removeChild(overlay);
+            resolve(false);
+        };
+        overlay.querySelector('#confirmOk').onclick = () => {
+            document.body.removeChild(overlay);
+            resolve(true);
+        };
+    });
+}
+
+/* ======================================
+     页面加载完成
+   ====================================== */
+window.addEventListener('load', () => {
+    achievementSystem.init();
+    initCoinDisplay();
+    skinManager.init();
+    initSkinSelector();
+
+    document.getElementById('backButton').addEventListener('click', () => {
+        window.location.href = 'index.html';
+    });
+
+    document.getElementById('confirmButton').addEventListener('click', () => {
+        const selectedSkin = document.querySelector('.skin-preview.selected');
+        if (!selectedSkin) return showAlertDialog('请先选择皮肤');
+
+        const skinName = selectedSkin.dataset.skin;
+
+        if (!achievementSystem.isSkinUnlocked(skinName)) {
+            showAlertDialog('请先解锁此皮肤!');
+            return;
+        }
+
+        mapConfig.applySkin(skinName);
+        showAlertDialog(`已选择皮肤: ${mapSkins.getSkinByName(skinName).name}`);
+        window.location.href = 'index.html';
+    });
+});
+
+/* ======================================
+     金币显示
+   ====================================== */
+function initCoinDisplay() {
+    const coinDisplay = document.getElementById('coinDisplay');
+    function updateCoins() {
+        coinDisplay.textContent = achievementSystem.getCoinCount();
+    }
+    updateCoins();
+    setInterval(updateCoins, 1000);
+}
+
+/* ======================================
+     皮肤选择器
+   ====================================== */
+function initSkinSelector() {
+    console.log('初始化皮肤选择器');
+    const skinsContainer = document.getElementById('skinsContainer');
+
+    const skinNames = mapSkins.getAllSkinNames();
+    console.log('所有皮肤:', skinNames);
+
+    skinsContainer.innerHTML = '';
+
+    skinNames.forEach(skinName => {
+        const skin = mapSkins.getSkinByName(skinName);
+        const isUnlocked = achievementSystem.isSkinUnlocked(skinName);
+        const price = achievementSystem.getSkinPrice(skinName);
+
+        const card = document.createElement('div');
+        card.className = `skin-preview bg-gray-800 rounded-xl overflow-hidden shadow-md ${isUnlocked ? '' : 'opacity-70'}`;
+        card.dataset.skin = skinName;
+
+        card.innerHTML = `
+            <div class="p-4">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="text-xl font-bold text-white">${skin.name}</h3>
+                    ${
+                        isUnlocked
+                        ? `<div class="flex items-center bg-green-600 text-white px-2 py-1 rounded"><i class="fa fa-check mr-1"></i>已解锁</div>`
+                        : `<div class="flex items-center bg-yellow-600 text-white px-2 py-1 rounded"><i class="fa fa-coins mr-1"></i>${price}</div>`
+                    }
+                </div>
+                <div class="relative w-full h-40 rounded-lg overflow-hidden">
+                    <canvas class="skin-card-canvas w-full h-full" data-skin="${skinName}"></canvas>
+                    ${isUnlocked ? '' : `<div class="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50"><i class="fa fa-lock text-4xl text-white"></i></div>`}
+                </div>
+
+                ${
+                    !isUnlocked
+                    ? `<button class="unlock-button mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg" data-skin="${skinName}">
+                            <i class="fa fa-unlock-alt mr-2"></i> 解锁皮肤
+                       </button>`
+                    : ''
+                }
+            </div>
+        `;
+
+        // 选择皮肤
+        card.addEventListener('click', (e) => {
+            if (e.target.closest('.unlock-button')) return;
+            if (!isUnlocked) return showAlertDialog(`此皮肤需要 ${price} 金币解锁，点击下方按钮解锁皮肤`);
+
+            document.querySelectorAll('.skin-preview').forEach(p => p.classList.remove('selected'));
+            card.classList.add('selected');
+            updatePreview(skinName);
+        });
+
+        skinsContainer.appendChild(card);
+    });
+
+    // 绑定解锁按钮事件
+    document.querySelectorAll('.unlock-button').forEach(button => {
+        button.addEventListener('click', () => handleUnlock(button.dataset.skin));
+    });
+
+    // 初始化所有皮肤卡片的Canvas预览
+    initSkinCardPreviews();
+
+    updatePreview(mapConfig.currentSkin);
+  
+    // ⭐ 默认选中缓存中的皮肤
+    const currentCard = document.querySelector(`.skin-preview[data-skin="${mapConfig.currentSkin}"]`);
+    if (currentCard) {
+        currentCard.classList.add('selected');
+    }
+
+}
+
+/* ======================================
+     初始化所有皮肤卡片的Canvas预览
+   ====================================== */
+function initSkinCardPreviews() {
+    const skinCards = document.querySelectorAll('.skin-card-canvas');
+    
+    skinCards.forEach(canvas => {
+        const skinName = canvas.dataset.skin;
+        const skin = mapSkins.getSkinByName(skinName);
+        
+        // 设置Canvas大小
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+        
+        const ctx = canvas.getContext('2d');
+        
+        // 如果皮肤有自定义的drawMap方法，使用它
+        if (skin.drawMap) {
+            // 为了提高性能，简化皮肤卡片的预览效果
+            drawSimplifiedSkinPreview(ctx, canvas.width, canvas.height, skin);
+        } else {
+            // 否则使用默认的绘制方式
+            // 绘制背景
+            ctx.fillStyle = skin.backgroundColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制网格
+            drawGrid(ctx, canvas.width, canvas.height, skin.gridColor);
+        }
+    });
+}
+
+/* ======================================
+     绘制简化的皮肤预览（用于卡片）
+   ====================================== */
+function drawSimplifiedSkinPreview(ctx, width, height, skin) {
+    // 清空画布
+    ctx.clearRect(0, 0, width, height);
+    
+    // 根据皮肤类型绘制不同的简化预览
+    switch(skin.name) {
+        case '海洋世界':
+            // 简化的海洋预览
+            const oceanGradient = ctx.createLinearGradient(0, 0, 0, height);
+            oceanGradient.addColorStop(0, '#0A2463');
+            oceanGradient.addColorStop(1, '#1E3A8A');
+            
+            ctx.fillStyle = oceanGradient;
+            ctx.fillRect(0, 0, width, height);
+            
+            // 简单的波浪效果
+            ctx.strokeStyle = 'rgba(96, 165, 250, 0.3)';
+            ctx.lineWidth = 2;
+            
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.moveTo(0, i * height/3 + height/6);
+                
+                for (let x = 0; x < width; x += 10) {
+                    const y = i * height/3 + height/6 + Math.sin(x * 0.05 + i) * 5;
+                    ctx.lineTo(x, y);
+                }
+                
+                ctx.stroke();
+            }
+            break;
+            
+        case '森林秘境':
+            // 简化的森林预览
+            const forestGradient = ctx.createLinearGradient(0, 0, 0, height);
+            forestGradient.addColorStop(0, '#597D62');
+            forestGradient.addColorStop(1, '#2C5F2D');
+            
+            ctx.fillStyle = forestGradient;
+            ctx.fillRect(0, 0, width, height);
+            
+            // 绘制几棵简单的树
+            for (let i = 0; i < 5; i++) {
+                const x = Math.random() * width;
+                const y = height - 5 - Math.random() * 10;
+                const size = 10 + Math.random() * 15;
+                
+                // 树干
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(x - 2, y - size * 0.6, 4, size * 0.4);
+                
+                // 树叶
+                ctx.fillStyle = '#2C5F2D';
+                ctx.beginPath();
+                ctx.moveTo(x, y - size);
+                ctx.lineTo(x - size * 0.5, y);
+                ctx.lineTo(x + size * 0.5, y);
+                ctx.closePath();
+                ctx.fill();
+            }
+            break;
+            
+        case '沙漠绿洲':
+            // 简化的沙漠预览
+            const desertGradient = ctx.createLinearGradient(0, 0, 0, height);
+            desertGradient.addColorStop(0, '#F5DEB3');
+            desertGradient.addColorStop(1, '#E6D2AA');
+            
+            ctx.fillStyle = desertGradient;
+            ctx.fillRect(0, 0, width, height);
+            
+            // 绘制沙丘
+            ctx.fillStyle = '#F5DEB3';
+            for (let i = 0; i < 3; i++) {
+                const x = Math.random() * width;
+                const y = Math.random() * height;
+                const size = 30 + Math.random() * 50;
+                
+                ctx.beginPath();
+                ctx.ellipse(x, y, size, size * 0.3, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // 绘制绿洲
+            const centerX = width / 2;
+            const centerY = height / 2;
+            
+            // 水
+            ctx.fillStyle = '#4682B4';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 20, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 沙滩
+            ctx.fillStyle = '#DEB887';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 25, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+            
+        case '太空探险':
+            // 简化的太空预览
+            ctx.fillStyle = '#0F0F1A';
+            ctx.fillRect(0, 0, width, height);
+            
+            // 绘制星星
+            for (let i = 0; i < 50; i++) {
+                const x = Math.random() * width;
+                const y = Math.random() * height;
+                const size = Math.random() * 1.5;
+                const opacity = Math.random() * 0.8 + 0.2;
+                
+                ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // 绘制星云
+            const gradient1 = ctx.createRadialGradient(
+                width * 0.3, height * 0.3, 10,
+                width * 0.3, height * 0.3, 50
+            );
+            gradient1.addColorStop(0, 'rgba(100, 100, 255, 0.2)');
+            gradient1.addColorStop(1, 'rgba(100, 100, 255, 0)');
+            
+            ctx.fillStyle = gradient1;
+            ctx.beginPath();
+            ctx.arc(width * 0.3, height * 0.3, 50, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+            
+        case '天空之城':
+            // 简化的天空预览
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, height);
+            skyGradient.addColorStop(0, '#87CEEB');
+            skyGradient.addColorStop(1, '#E0F7FA');
+            
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, width, height);
+            
+            // 绘制太阳
+            const sunX = width * 0.8;
+            const sunY = height * 0.2;
+            const sunSize = 20;
+            
+            // 太阳光晕
+            const sunGradient = ctx.createRadialGradient(
+                sunX, sunY, sunSize * 0.5,
+                sunX, sunY, sunSize * 1.5
+            );
+            sunGradient.addColorStop(0, 'rgba(255, 255, 0, 0.8)');
+            sunGradient.addColorStop(1, 'rgba(255, 255, 0, 0)');
+            
+            ctx.fillStyle = sunGradient;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, sunSize * 1.5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 太阳本体
+            ctx.fillStyle = '#FFEB3B';
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, sunSize * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制几朵简单的云
+            for (let i = 0; i < 3; i++) {
+                const x = width * (0.2 + i * 0.3);
+                const y = height * (0.2 + Math.random() * 0.3);
+                const size = 15 + Math.random() * 20;
+                
+                drawSimpleCloud(ctx, x, y, size);
+            }
+            
+            function drawSimpleCloud(ctx, x, y, size) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                
+                // 云朵由多个圆形组成
+                const circleCount = 5;
+                const baseRadius = size * 0.3;
+                
+                for (let i = 0; i < circleCount; i++) {
+                    const offsetX = (i - 2) * baseRadius * 0.6;
+                    const offsetY = (Math.abs(i - 2) - 1) * baseRadius * 0.3;
+                    const radius = baseRadius * (1 - Math.abs(i - 2) * 0.1);
+                    
+                    ctx.beginPath();
+                    ctx.arc(x + offsetX, y + offsetY, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.fill();
+            break;
+            
+        case '火山地带':
+            // 简化的火山预览
+            const volcanoGradient = ctx.createLinearGradient(0, 0, 0, height);
+            volcanoGradient.addColorStop(0, '#1A0B2E');
+            volcanoGradient.addColorStop(1, '#5D12D2');
+            
+            ctx.fillStyle = volcanoGradient;
+            ctx.fillRect(0, 0, width, height);
+            
+            // 绘制火山
+            const volcanoX = width / 2;
+            const volcanoY = height * 0.7;
+            const volcanoSize = 40;
+            
+            // 火山锥
+            ctx.fillStyle = '#3E2723';
+            ctx.beginPath();
+            ctx.moveTo(volcanoX, volcanoY - volcanoSize * 0.8);
+            ctx.lineTo(volcanoX - volcanoSize, volcanoY);
+            ctx.lineTo(volcanoX + volcanoSize, volcanoY);
+            ctx.closePath();
+            ctx.fill();
+            
+            // 火山口
+            ctx.fillStyle = '#FF5722';
+            ctx.beginPath();
+            ctx.arc(volcanoX, volcanoY - volcanoSize * 0.8, volcanoSize * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 火山烟雾
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.beginPath();
+            ctx.arc(volcanoX, volcanoY - volcanoSize * 0.8 - volcanoSize * 0.3, volcanoSize * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+            
+        case '足球场':
+            // 简化的足球场预览
+            // 绘制草地背景
+            const stripeWidth = 10;
+            
+            // 绘制条纹
+            for (let x = 0; x < width; x += stripeWidth * 2) {
+                // 深绿色条纹
+                ctx.fillStyle = '#006400';
+                ctx.fillRect(x, 0, stripeWidth, height);
+                
+                // 浅绿色条纹
+                ctx.fillStyle = '#008000';
+                ctx.fillRect(x + stripeWidth, 0, stripeWidth, height);
+            }
+            
+            // 绘制场地边界
+            const margin = 8;
+            
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2;
+            
+            // 场地外框
+            ctx.beginPath();
+            ctx.rect(margin, margin, width - margin * 2, height - margin * 2);
+            ctx.stroke();
+            
+            // 绘制中场线
+            ctx.beginPath();
+            ctx.moveTo(width / 2, margin);
+            ctx.lineTo(width / 2, height - margin);
+            ctx.stroke();
+            
+            // 绘制中心圈
+            ctx.beginPath();
+            ctx.arc(width / 2, height / 2, 15, 0, Math.PI * 2);
+            ctx.stroke();
+            break;
+            
+        default:
+            // 默认皮肤预览
+            ctx.fillStyle = skin.backgroundColor;
+            ctx.fillRect(0, 0, width, height);
+            
+            // 绘制网格
+            drawGrid(ctx, width, height, skin.gridColor);
+    }
+}
+
+/* ======================================
+     点击【解锁皮肤】
+   ====================================== */
+async function handleUnlock(skinName) {
+    const skin = mapSkins.getSkinByName(skinName);
+    const price = achievementSystem.getSkinPrice(skinName);
+    const coins = achievementSystem.getCoinCount();
+
+    console.log(`准备解锁 ${skinName}，需要 ${price} 金币，当前金币 ${coins}`);
+
+    if (coins < price) {
+        showAlertDialog(`金币不足！需要 ${price} 金币`);
+        return;
+    }
+
+    const ok = await showConfirmDialog(
+        '解锁皮肤',
+        `确定要花费 ${price} 金币解锁【${skin.name}】吗？`
+    );
+
+    if (!ok) {
+        console.log('用户取消解锁');
+        return;
+    }
+
+    const result = achievementSystem.unlockSkin(skinName);
+
+    console.log('解锁结果：', result);
+
+    if (result) {
+        showAlertDialog(`成功解锁：${skin.name}`);
+        window.location.reload();
+    } else {
+        showAlertDialog('解锁失败，请重试！');
+    }
+}
+
+/* ======================================
+     全局变量
+   ====================================== */
+let previewCanvas, previewCtx;
+
+/* ======================================
+     页面加载完成
+   ====================================== */
+window.addEventListener('load', () => {
+    // 初始化预览Canvas
+    previewCanvas = document.getElementById('previewCanvas');
+    previewCtx = previewCanvas.getContext('2d');
+    
+    // 设置Canvas大小
+    resizePreviewCanvas();
+    window.addEventListener('resize', resizePreviewCanvas);
+    
+    achievementSystem.init();
+    initCoinDisplay();
+    skinManager.init();
+    initSkinSelector();
+
+    document.getElementById('backButton').addEventListener('click', () => {
+        window.location.href = 'index.html';
+    });
+
+    document.getElementById('confirmButton').addEventListener('click', () => {
+        const selectedSkin = document.querySelector('.skin-preview.selected');
+        if (!selectedSkin) return showAlertDialog('请先选择皮肤');
+
+        const skinName = selectedSkin.dataset.skin;
+
+        if (!achievementSystem.isSkinUnlocked(skinName)) {
+            showAlertDialog('请先解锁此皮肤!');
+            return;
+        }
+
+        mapConfig.applySkin(skinName);
+        showAlertDialog(`已选择皮肤: ${mapSkins.getSkinByName(skinName).name}`);
+        window.location.href = 'index.html';
+    });
+});
+
+/* ======================================
+     调整预览Canvas大小
+   ====================================== */
+function resizePreviewCanvas() {
+    const container = document.getElementById('previewContainer');
+    previewCanvas.width = container.clientWidth;
+    previewCanvas.height = container.clientHeight;
+    
+    // 重新绘制当前预览
+    const selectedSkin = document.querySelector('.skin-preview.selected');
+    if (selectedSkin) {
+        updatePreview(selectedSkin.dataset.skin);
+    } else {
+        updatePreview(mapConfig.currentSkin);
+    }
+}
+
+/* ======================================
+     更新预览
+   ====================================== */
+function updatePreview(skinName) {
+    const skin = mapSkins.getSkinByName(skinName);
+    const skinNameElement = document.getElementById('previewSkinName');
+    
+    // 更新皮肤名称
+    skinNameElement.textContent = skin.name;
+    
+    // 清空画布
+    previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+    
+    // 如果皮肤有自定义的drawMap方法，使用它
+    if (skin.drawMap) {
+        skin.drawMap(previewCtx, previewCanvas.width, previewCanvas.height);
+    } else {
+        // 否则使用默认的绘制方式
+        // 绘制背景
+        previewCtx.fillStyle = skin.backgroundColor;
+        previewCtx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+        
+        // 绘制网格
+        drawGrid(previewCtx, previewCanvas.width, previewCanvas.height, skin.gridColor);
+    }
+}
+
+/* ======================================
+     绘制网格
+   ====================================== */
+function drawGrid(ctx, width, height, gridColor) {
+    const gridSize = 50;
+    ctx.strokeStyle = gridColor || 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    
+    // 绘制垂直线
+    for (let x = 0; x <= width; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+    }
+    
+    // 绘制水平线
+    for (let y = 0; y <= height; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+    }
+}
+</script>
+
+</body>
+</html>

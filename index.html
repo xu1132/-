@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大球吃小球</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .grid-pattern {
+                background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                                linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+                background-size: 20px 20px;
+            }
+            .joystick-outer {
+                touch-action: none;
+            }
+            .joystick-inner {
+                touch-action: none;
+            }
+        }
+        
+        /* 按钮容器样式 */
+        .button-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        /* 确保所有按钮宽度一致 */
+        .premium-button {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        /* 调整游戏描述框和按钮容器之间的间距 */
+        .glass-panel {
+            margin-bottom: 2.5rem;
+        }
+        
+        /* 确保按钮容器与游戏描述框宽度一致 */
+        .button-container {
+            max-width: 600px;
+            width: 80%;
+        }
+        
+        /* 顶部信息栏样式 - 磨砂玻璃效果 */
+        .top-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 5;
+            width: 100%;
+            pointer-events: auto;
+            background-color: rgba(15, 23, 42, 0.3);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* 确保按钮可以被点击 */
+        .top-bar button {
+            position: relative;
+            z-index: 6;
+            pointer-events: auto;
+        }
+        
+        /* 金币显示样式 */
+        .gold-display {
+            display: flex;
+            align-items: center;
+        }
+    </style>
+    <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/start-screen.css">
+    <link rel="stylesheet" href="./css/premium-styles.css">
+</head>
+<body>
+    <!-- 游戏容器 - 包含所有游戏元素 -->
+    <div class="game-container grid-pattern">
+        <!-- 游戏画布 - 用于绘制游戏内容 -->
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- UI覆盖层 - 用于显示游戏UI元素 -->
+        <div class="ui-overlay">
+            <!-- 左上角信息容器 -->
+            <div class="top-left-info">
+                <!-- 分数显示 -->
+                <div class="score-display ui-element">分数: <span id="score">0</span></div>
+                <!-- 计时器显示 -->
+                <div class="timer-display ui-element">时间: <span id="timer">1:00</span></div>
+            </div>
+        </div>
+        
+        <!-- 触摸摇杆 - 移动设备控制 -->
+        <div class="joystick-container" id="joystickContainer">
+            <div class="joystick-outer" id="joystickOuter"></div>
+            <div class="joystick-inner" id="joystickInner"></div>
+        </div>
+        
+        <!-- 开始屏幕 - 游戏开始前显示 -->
+        <div class="start-screen premium-pattern-bg flex items-center justify-center" id="startScreen">
+            <!-- 浮动球体装饰 -->
+            <div class="floating-balls" id="floatingBalls"></div>
+            
+            <!-- 游戏标题 -->
+            <h1 class="premium-title fade-in">大球吃小球</h1>
+            
+            <!-- 游戏描述 -->
+            <div class="glass-panel fade-in">
+                <p class="game-description text-white text-xl text-center">
+                    <span class="game-message">吃光所有球即可获胜！</span><br>
+                    <br>
+                    <span style="font-size: 1.1rem; opacity: 0.9;">使用方向键或触摸摇杆控制移动</span>
+                </p>
+            </div>
+            
+            <!-- 顶部信息栏 -->
+            <div class="top-bar w-full flex justify-between items-center px-6 py-4">
+                <!-- 左侧：金币显示 -->
+                <div class="gold-display flex items-center text-yellow-400 font-bold text-xl">
+                    <i class="fa fa-coins mr-2"></i>
+                    <span>💰</span>
+                    <span id="goldCount" class="ml-2">0</span>
+                </div>
+                
+                <!-- 右侧：功能按钮组 -->
+                <div class="flex items-center gap-4">
+                    <!-- 成就系统按钮 -->
+                    <button id="achievementsButton" class="text-yellow-300 hover:text-yellow-200 text-2xl transition duration-300 relative" title="成就系统">
+                        <i class="fa fa-trophy"></i>
+                    </button>
+                    
+                    <!-- 地图皮肤按钮 -->
+                    <button id="mapSkinButton" class="text-blue-300 hover:text-blue-200 text-2xl transition duration-300 relative" title="地图皮肤">
+                        <i class="fa fa-paint-brush"></i>
+                    </button>
+                    
+                    <!-- 礼物按钮 -->
+                    <button id="giftButton" class="text-pink-400 hover:text-pink-300 text-2xl transition duration-300 relative" title="礼物兑换">
+                        <i class="fa fa-gift"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 按钮容器 -->
+            <div class="button-container">
+                <!-- 开始按钮 -->
+                <button class="premium-button pulse" id="startButton">
+                    <i class="fa fa-play-circle mr-2"></i> 开始游戏
+                </button>
+            </div>
+            
+            <!-- 游戏版本信息 -->
+            <div class="version-info">
+                v4.0.0 - 成就系统已上线
+            </div>
+        </div>
+        
+        <!-- 兑换系统模态框 -->
+        <div id="redeemModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center" style="display: none !important; position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; height: 100% !important; background-color: rgba(0, 0, 0, 0.75) !important; z-index: 9999 !important;">
+            <div class="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-8 max-w-md w-11/12 border-2 border-pink-500 shadow-2xl" style="position: relative; z-index: 10000 !important;">
+                <!-- 模态框标题 -->
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-3xl font-bold text-pink-400 flex items-center">
+                        <i class="fa fa-gift mr-3"></i>
+                        礼物兑换
+                    </h2>
+                    <button id="closeModalBtn" class="text-gray-400 hover:text-white text-2xl transition">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+                
+                <!-- 兑换码输入 -->
+                <div class="mb-6">
+                    <label class="block text-white text-sm font-semibold mb-2">输入兑换码</label>
+                    <input 
+                        type="text" 
+                        id="redeemCodeInput" 
+                        placeholder="请输入兑换码" 
+                        class="w-full px-4 py-3 bg-gray-700 text-white rounded-lg border-2 border-gray-600 focus:border-pink-500 focus:outline-none transition"
+                        maxlength="10"
+                    >
+                </div>
+                
+                <!-- 兑换提示信息 -->
+                <div id="redeemMessage" class="mb-4 text-center text-sm font-medium" style="display: none;"></div>
+                
+                <!-- 兑换按钮 -->
+                <button 
+                    id="redeemSubmitBtn" 
+                    class="w-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-bold py-3 px-6 rounded-lg transition duration-300 transform hover:scale-105 flex items-center justify-center"
+                >
+                    <i class="fa fa-check-circle mr-2"></i>
+                    立即兑换
+                </button>
+                
+                <!-- 已兑换提示 -->
+                <div id="alreadyRedeemedMsg" class="mt-4 text-center text-yellow-400 text-sm" style="display: none;">
+                    <i class="fa fa-info-circle mr-1"></i>
+                    该兑换码已使用过
+                </div>
+            </div>
+        </div>
+        
+        <!-- 游戏结束屏幕 - 玩家被吃掉时显示 -->
+        <div class="game-over-screen" id="gameOverScreen">
+            <h1 class="game-over-title">游戏结束</h1>
+            <p class="game-over-message">你被吃掉了！</p>
+            <p class="game-over-score">最终得分: <span id="finalScore">0</span></p>
+            <!-- 重新开始按钮 -->
+            <button class="restart-button" id="restartButton">再来一次</button>
+        </div>
+        
+        <!-- 游戏结束屏幕 - 时间用完时显示 -->
+        <div class="time-up-screen" id="timeUpScreen">
+            <h1 class="time-up-title">时间到！</h1>
+            <p class="time-up-message">你没有在规定时间内获胜！</p>
+            <p class="time-up-score">最终得分: <span id="timeUpScore">0</span></p>
+            <!-- 重新开始按钮 -->
+            <button class="restart-button" id="timeUpRestartButton">再来一次</button>
+        </div>
+      
+        <!-- 胜利屏幕 - 玩家成功时显示 -->
+        <div class="win-screen" id="winScreen">
+            <h1 class="win-title">恭喜获胜！</h1>
+            <p class="win-message">最终用时: <span id="winTime">0:00</span></p>
+            <!-- 关卡信息 -->
+            <p class="level-info">已完成 <span id="currentLevel">1</span> / <span id="totalLevels">2</span> 关</p>
+            <!-- 按钮容器 -->
+            <div class="win-buttons">
+                <!-- 下一关按钮 -->
+                <button class="next-level-button" id="nextLevelButton">下一关</button>
+                <!-- 重新开始按钮 -->
+                <button class="restart-button" id="winRestartButton">再来一次</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 配置脚本 -->
+    <script src="js/mapConfig.js"></script>
+    <script src="js/npcConfig.js"></script>
+    <script src="js/audioConfig.js"></script>
+    <script src="js/inputConfig.js"></script>
+    <script src="js/skinManager.js"></script>
+    <script src="js/achievementSystem.js"></script>
+    
+    <!-- 游戏脚本 -->
+    <script src="js/game.js"></script>
+
+    <script>
+        // 页面加载完成后初始化
+        window.addEventListener('load', () => {
+            // 初始化成就系统
+            achievementSystem.init();
+            
+            // 初始化开始屏幕金币显示
+            initStartScreenGoldDisplay();
+            
+            // 创建浮动球体装饰
+            createFloatingBalls();
+            
+            // 设置难度选择
+            setupDifficultyButtons();
+            
+            // 设置地图皮肤按钮
+            setupMapSkinButton();
+            
+            // 设置成就系统按钮
+            setupAchievementsButton();
+            
+            // 初始化兑换系统
+            initRedeemSystem();
+        });
+        
+        // 创建浮动球体装饰
+        function createFloatingBalls() {
+            const container = document.getElementById('floatingBalls');
+            const ballCount = 15;
+            
+            for (let i = 0; i < ballCount; i++) {
+                const ball = document.createElement('div');
+                ball.className = 'floating-ball';
+                
+                // 随机大小
+                const size = Math.random() * 60 + 20;
+                ball.style.width = `${size}px`;
+                ball.style.height = `${size}px`;
+                
+                // 随机位置
+                ball.style.left = `${Math.random() * 100}%`;
+                ball.style.top = `${Math.random() * 100}%`;
+                
+                // 随机动画延迟
+                ball.style.animationDelay = `${Math.random() * 5}s`;
+                
+                // 随机透明度
+                ball.style.opacity = Math.random() * 0.5 + 0.2;
+                
+                container.appendChild(ball);
+            }
+        }
+        
+        // 设置难度选择按钮
+        function setupDifficultyButtons() {
+            const buttons = document.querySelectorAll('.difficulty-select button');
+            
+            buttons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // 移除所有按钮的选中状态
+                    buttons.forEach(btn => {
+                        btn.classList.remove('selected');
+                    });
+                    
+                    // 设置当前按钮为选中状态
+                    button.classList.add('selected');
+                    
+                    // 保存选择的难度
+                    gameState.currentDifficulty = button.dataset.difficulty;
+                    console.log(`选择难度: ${gameState.currentDifficulty}`);
+                });
+                
+                // 默认选中普通难度
+                if (button.dataset.difficulty === 'normal') {
+                    button.click();
+                }
+            });
+        }
+        
+        // 设置地图皮肤按钮
+        function setupMapSkinButton() {
+            const mapSkinButton = document.getElementById('mapSkinButton');
+            
+            if (mapSkinButton) {
+                mapSkinButton.addEventListener('click', () => {
+                    window.location.href = 'map_skins.html';
+                });
+            }
+        }
+        
+        // 设置成就系统按钮
+        function setupAchievementsButton() {
+            const achievementsButton = document.getElementById('achievementsButton');
+            
+            if (achievementsButton) {
+                achievementsButton.addEventListener('click', () => {
+                    window.location.href = 'achievements.html';
+                });
+            }
+        }
+        
+        // 初始化开始屏幕金币显示
+        function initStartScreenGoldDisplay() {
+            const goldCountElement = document.getElementById('goldCount');
+            if (goldCountElement) {
+                // 获取当前金币数量
+                const coinCount = achievementSystem.getCoinCount();
+                goldCountElement.textContent = coinCount;
+                
+                // 添加金币数量变化的监听器
+                setInterval(() => {
+                    const currentCoinCount = achievementSystem.getCoinCount();
+                    if (currentCoinCount !== parseInt(goldCountElement.textContent)) {
+                        goldCountElement.textContent = currentCoinCount;
+                        
+                        // 添加金币变化的动画效果
+                        goldCountElement.classList.add('text-yellow-300');
+                        setTimeout(() => {
+                            goldCountElement.classList.remove('text-yellow-300');
+                        }, 500);
+                    }
+                }, 1000);
+            }
+        }
+        
+        // 初始化兑换系统
+        function initRedeemSystem() {
+            const giftButton = document.getElementById('giftButton');
+            const redeemModal = document.getElementById('redeemModal');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const redeemSubmitBtn = document.getElementById('redeemSubmitBtn');
+            const redeemCodeInput = document.getElementById('redeemCodeInput');
+            const redeemMessage = document.getElementById('redeemMessage');
+            const alreadyRedeemedMsg = document.getElementById('alreadyRedeemedMsg');
+            
+            // 检查元素是否存在
+            if (!giftButton) {
+                console.error('礼物按钮未找到');
+                return;
+            }
+            
+            console.log('礼物按钮初始化成功');
+            
+            // 有效的兑换码配置 - 支持多个兑换码，每个对应不同的奖励
+            const VALID_REDEEM_CODES = {
+                '8888': 8888,
+                '6666': 6666,
+                '9999': 9999,
+                'GIFT2024': 5000,
+                'LUCKY888': 1000
+            };
+            
+            // 获取兑换码对应的奖励
+            function getRewardForCode(code) {
+                return VALID_REDEEM_CODES[code] || null;
+            }
+            
+            // 检查兑换码是否有效
+            function isValidCode(code) {
+                return code in VALID_REDEEM_CODES;
+            }
+            
+            // 检查兑换码是否已使用
+            function isCodeRedeemed(code) {
+                const redeemedCodes = JSON.parse(localStorage.getItem('redeemedCodes') || '[]');
+                return redeemedCodes.includes(code);
+            }
+            
+            // 标记兑换码已使用
+            function markCodeAsRedeemed(code) {
+                const redeemedCodes = JSON.parse(localStorage.getItem('redeemedCodes') || '[]');
+                redeemedCodes.push(code);
+                localStorage.setItem('redeemedCodes', JSON.stringify(redeemedCodes));
+            }
+            
+            // 打开模态框
+            giftButton.addEventListener('click', (e) => {
+                e.stopPropagation();
+                console.log('礼物按钮被点击了');
+                
+                redeemModal.style.setProperty('display', 'flex', 'important');
+                redeemCodeInput.value = '';
+                redeemMessage.style.display = 'none';
+                alreadyRedeemedMsg.style.display = 'none';
+                
+                // 总是允许输入新的兑换码
+                redeemSubmitBtn.disabled = false;
+                redeemSubmitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                redeemCodeInput.disabled = false;
+            });
+            
+            // 关闭模态框
+            closeModalBtn.addEventListener('click', () => {
+                redeemModal.style.setProperty('display', 'none', 'important');
+            });
+            
+            // 点击模态框外部关闭
+            redeemModal.addEventListener('click', (e) => {
+                if (e.target === redeemModal) {
+                    redeemModal.style.setProperty('display', 'none', 'important');
+                }
+            });
+            
+            // 兑换按钮点击
+            redeemSubmitBtn.addEventListener('click', () => {
+                const code = redeemCodeInput.value.trim();
+                
+                // 清除之前的消息
+                redeemMessage.style.display = 'none';
+                
+                // 验证兑换码
+                if (!code) {
+                    showMessage('请输入兑换码', 'error');
+                    return;
+                }
+                
+                // 检查是否已兑换
+                if (isCodeRedeemed(code)) {
+                    showMessage('该兑换码已使用过', 'error');
+                    return;
+                }
+                
+                // 验证兑换码是否正确
+                if (isValidCode(code)) {
+                    // 检查是否已兑换
+                    if (isCodeRedeemed(code)) {
+                        showMessage('该兑换码已使用过', 'error');
+                        return;
+                    }
+                    
+                    // 获取奖励金额
+                    const reward = getRewardForCode(code);
+                    
+                    // 发放奖励
+                    const currentCoins = achievementSystem.getCoinCount();
+                    achievementSystem.playerData.coins = currentCoins + reward;
+                    achievementSystem.saveData();
+                    
+                    // 标记为已兑换
+                    markCodeAsRedeemed(code);
+                    
+                    // 显示成功消息
+                    showMessage(`恭喜！成功兑换 ${reward} 金币！`, 'success');
+                    
+                    // 更新金币显示
+                    const goldCountElement = document.getElementById('goldCount');
+                    if (goldCountElement) {
+                        goldCountElement.textContent = achievementSystem.getCoinCount();
+                    }
+                    
+                    // 禁用按钮
+                    redeemSubmitBtn.disabled = true;
+                    redeemSubmitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    
+                    // 3秒后自动关闭模态框
+                    setTimeout(() => {
+                        redeemModal.style.setProperty('display', 'none', 'important');
+                    }, 3000);
+                } else {
+                    showMessage('兑换码无效，请重试', 'error');
+                }
+            });
+            
+            // 显示消息
+            function showMessage(text, type) {
+                redeemMessage.textContent = text;
+                redeemMessage.style.display = 'block';
+                
+                if (type === 'success') {
+                    redeemMessage.className = 'mb-4 text-center text-sm font-medium text-green-400';
+                } else {
+                    redeemMessage.className = 'mb-4 text-center text-sm font-medium text-red-400';
+                }
+            }
+            
+            // 支持回车键提交
+            redeemCodeInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !redeemSubmitBtn.disabled) {
+                    redeemSubmitBtn.click();
+                }
+            });
+        }
+    </script>
+</body>
+</html>

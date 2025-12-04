@@ -1,0 +1,22 @@
+# 操作系统生成的文件
+.DS_Store
+Thumbs.db
+
+# 编辑器生成的文件
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 浏览器缓存文件
+*.tmp
+*.temp
+
+# 日志文件
+*.log
+
+# 个人配置文件
+.env
+.env.local
+*.bak

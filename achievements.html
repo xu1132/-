@@ -1,0 +1,175 @@
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成就系统 - 大球吃小球</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .grid-pattern {
+                background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                                linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+                background-size: 20px 20px;
+            }
+            .achievement-card {
+                transition: all 0.3s ease;
+                cursor: pointer;
+            }
+            .achievement-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            }
+            .achievement-locked {
+                opacity: 0.5;
+                filter: grayscale(1);
+            }
+            .achievement-unlocked {
+                border: 2px solid #FBBF24;
+            }
+            .coin-badge {
+                @apply bg-yellow-500 text-black font-bold px-2 py-1 rounded-full text-sm flex items-center;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/start-screen.css">
+    <link rel="stylesheet" href="./css/premium-styles.css">
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden h-screen bg-gray-900">
+    <!-- 导航栏 -->
+    <nav class="bg-gray-900 text-white p-4 flex justify-between items-center">
+        <div class="flex items-center">
+            <i class="fa fa-trophy text-yellow-400 mr-2"></i>
+            <h1 class="text-xl font-bold">成就系统</h1>
+        </div>
+        <div class="flex items-center">
+            <!-- 金币显示 -->
+            <div class="gold-display flex items-center text-yellow-400 font-bold text-xl mr-4">
+                <i class="fa fa-coins mr-2"></i>
+                <span>💰</span>
+                <span id="coinDisplay" class="ml-2">775</span>
+            </div>
+            <!-- 返回按钮 -->
+            <button id="backButton" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition duration-300 flex items-center">
+                <i class="fa fa-arrow-left mr-2"></i> 返回主页
+            </button>
+        </div>
+    </nav>
+    
+    <!-- 主要内容 -->
+    <main class="flex-grow p-4 md:p-8 overflow-y-auto">
+        <!-- 玩家统计 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+            <div class="bg-gray-800 rounded-xl p-6 shadow-lg text-white">
+                <h3 class="text-lg font-bold mb-2">总游戏次数</h3>
+                <p class="text-3xl font-bold text-center" id="totalGamesPlayed">0</p>
+            </div>
+            <div class="bg-gray-800 rounded-xl p-6 shadow-lg text-white">
+                <h3 class="text-lg font-bold mb-2">胜利次数</h3>
+                <p class="text-3xl font-bold text-center" id="totalWins">0</p>
+            </div>
+            <div class="bg-gray-800 rounded-xl p-6 shadow-lg text-white">
+                <h3 class="text-lg font-bold mb-2">最高分</h3>
+                <p class="text-3xl font-bold text-center" id="highScore">0</p>
+            </div>
+        </div>
+        
+        <!-- 成就列表 -->
+        <div class="mt-12">
+            <h2 class="text-2xl font-bold text-white mb-6">成就列表</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="achievementsContainer">
+                <!-- 成就卡片将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="bg-gray-900 text-white p-4 text-center">
+        <p>大球吃小球 - 成就系统</p>
+    </footer>
+    
+    <!-- 配置脚本 -->
+    <script src="js/mapConfig.js"></script>
+    <script src="js/achievementSystem.js"></script>
+    
+    <script>
+        // 页面加载完成后初始化
+        window.addEventListener('load', () => {
+            // 初始化成就系统
+            achievementSystem.init();
+            
+            // 更新金币显示
+            updateCoinDisplay();
+            
+            // 更新玩家统计
+            updatePlayerStats();
+            
+            // 初始化成就列表
+            initAchievementsList();
+            
+            // 设置返回按钮点击事件
+            document.getElementById('backButton').addEventListener('click', () => {
+                window.location.href = 'index.html';
+            });
+        });
+        
+        // 更新金币显示
+        function updateCoinDisplay() {
+            document.getElementById('coinDisplay').textContent = achievementSystem.getCoinCount();
+        }
+        
+        // 更新玩家统计
+        function updatePlayerStats() {
+            const stats = achievementSystem.getPlayerStats();
+            
+            document.getElementById('totalGamesPlayed').textContent = stats.totalGamesPlayed || 0;
+            document.getElementById('totalWins').textContent = stats.totalWins || 0;
+            document.getElementById('highScore').textContent = stats.highScore || 0;
+        }
+        
+        // 初始化成就列表
+        function initAchievementsList() {
+            const container = document.getElementById('achievementsContainer');
+            const achievements = achievementSystem.getAllAchievements();
+            
+            // 清空容器
+            container.innerHTML = '';
+            
+            // 创建成就卡片
+            achievements.forEach(achievement => {
+                const card = document.createElement('div');
+                card.className = `achievement-card bg-gray-800 rounded-xl overflow-hidden shadow-md ${achievement.unlocked ? 'achievement-unlocked' : 'achievement-locked'}`;
+                
+                // 创建成就内容
+                card.innerHTML = `
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="text-3xl">
+                                ${achievement.unlocked ? 
+                                    '<i class="fa fa-trophy text-yellow-400"></i>' : 
+                                    '<i class="fa fa-lock text-gray-500"></i>'}
+                            </div>
+                            <div class="coin-badge">
+                                <i class="fa fa-coins mr-1"></i> ${achievement.reward}
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">${achievement.name}</h3>
+                        <p class="text-gray-300 mb-4">${achievement.description}</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm ${achievement.unlocked ? 'text-green-400' : 'text-gray-400'}">
+                                ${achievement.unlocked ? '已解锁' : '未解锁'}
+                            </span>
+                            ${achievement.unlocked ? 
+                                `<span class="text-xs text-gray-400">已获得 ${achievement.reward} 金币</span>` : ''}
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+    </script>
+
+
+</body></html>

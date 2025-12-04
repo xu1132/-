@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游戏更新通知 - v1.4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5',
+                        secondary: '#10B981',
+                        accent: '#F59E0B',
+                        dark: '#1E293B',
+                        light: '#F8FAFC'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+            .text-shadow-lg {
+                text-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            }
+            .bg-gradient-primary {
+                background: linear-gradient(135deg, #4F46E5 0%, #10B981 100%);
+            }
+            .card-hover {
+                transition: all 0.3s ease;
+            }
+            .card-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-4xl w-full mx-auto overflow-hidden">
+            <!-- 顶部渐变横幅 -->
+            <div class="bg-gradient-primary p-6 text-white text-center">
+                <h1 class="text-4xl font-bold text-shadow-lg">游戏更新通知</h1>
+                <p class="text-xl mt-2 opacity-90">v1.4 版本已发布！</p>
+            </div>
+            
+            <!-- 主要内容 -->
+            <div class="p-6 md:p-8">
+                <div class="flex items-center justify-between mb-8">
+                    <div class="flex items-center">
+                        <div class="bg-primary text-white rounded-full w-12 h-12 flex items-center justify-center text-2xl mr-4">
+                            <i class="fa fa-gamepad"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800">吃或被吃</h2>
+                            <p class="text-gray-600">大球吃小球的经典游戏</p>
+                        </div>
+                    </div>
+                    <div class="bg-accent text-white px-4 py-2 rounded-full font-bold text-lg">
+                        v1.4
+                    </div>
+                </div>
+                
+                <!-- 更新内容 -->
+                <div class="space-y-6">
+                    <div class="border-l-4 border-primary pl-4 py-2">
+                        <h3 class="text-xl font-bold text-gray-800">新增足球场地图皮肤</h3>
+                        <p class="text-gray-600 mt-1">体验真实的足球场布局，包括草绿色背景、白色边线和中线、中心圆圈和中心点、两侧禁区、罚球点和球门。</p>
+                    </div>
+                    
+                    <div class="border-l-4 border-secondary pl-4 py-2">
+                        <h3 class="text-xl font-bold text-gray-800">修复火山皮肤绘制错误</h3>
+                        <p class="text-gray-600 mt-1">解决了"Cannot access 'width' before initialization"错误，优化了熔岩流的视觉效果。</p>
+                    </div>
+                    
+                    <div class="border-l-4 border-accent pl-4 py-2">
+                        <h3 class="text-xl font-bold text-gray-800">地图皮肤系统增强</h3>
+                        <p class="text-gray-600 mt-1">为每个皮肤添加了专门的绘制函数，实现更丰富的视觉效果和细节。</p>
+                    </div>
+                    
+                    <div class="border-l-4 border-blue-500 pl-4 py-2">
+                        <h3 class="text-xl font-bold text-gray-800">皮肤预览功能优化</h3>
+                        <p class="text-gray-600 mt-1">改进了皮肤选择页面的预览功能，使用Canvas绘制更精确的预览效果。</p>
+                    </div>
+                </div>
+                
+                <!-- 皮肤预览 -->
+                <div class="mt-8">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">新增皮肤预览</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-gray-100 rounded-lg overflow-hidden card-hover">
+                            <div class="h-40 bg-green-500 flex items-center justify-center">
+                                <div class="text-center text-white">
+                                    <i class="fa fa-futbol-o text-5xl"></i>
+                                    <p class="mt-2 font-bold">足球场皮肤</p>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <p class="text-gray-700">真实的足球场布局，沉浸式的足球主题游戏体验。</p>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-100 rounded-lg overflow-hidden card-hover">
+                            <div class="h-40 bg-gradient-to-b from-purple-900 to-red-800 flex items-center justify-center">
+                                <div class="text-center text-white">
+                                    <i class="fa fa-fire text-5xl"></i>
+                                    <p class="mt-2 font-bold">火山皮肤（已修复）</p>
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <p class="text-gray-700">优化后的熔岩流效果，更加流畅自然。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 按钮 -->
+                <div class="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <button id="viewDetailsBtn" class="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg font-medium hover:bg-gray-300 transition-colors flex items-center">
+                        <i class="fa fa-info-circle mr-2"></i> 查看详细更新说明
+                    </button>
+                    
+                    <button id="startGameBtn" class="px-8 py-3 bg-primary text-white rounded-lg font-bold text-lg hover:bg-primary/90 transition-colors flex items-center justify-center">
+                        <i class="fa fa-play-circle mr-2"></i> 开始游戏
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 底部 -->
+            <div class="bg-gray-50 px-6 py-4 text-center text-gray-500 text-sm">
+                <p>© 2025 吃或被吃游戏 | 版本 v1.4</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 按钮点击事件
+        document.getElementById('startGameBtn').addEventListener('click', function() {
+            // 记录用户已查看更新通知
+            localStorage.setItem('lastVersionSeen', '1.4');
+            
+            // 跳转到游戏主页面
+            window.location.href = 'index.html';
+        });
+        
+        document.getElementById('viewDetailsBtn').addEventListener('click', function() {
+            // 打开详细更新说明
+            window.open('VERSION_UPDATE.md', '_blank');
+        });
+        
+        // 检查用户是否已经查看过此版本的更新通知
+        document.addEventListener('DOMContentLoaded', function() {
+            const lastVersionSeen = localStorage.getItem('lastVersionSeen');
+            if (lastVersionSeen === '1.4') {
+                // 如果已经查看过，自动跳转到游戏主页面
+                window.location.href = 'index.html';
+            }
+        });
+    </script>
+</body>
+</html>
